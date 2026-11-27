@@ -1,0 +1,8 @@
+node_modules
+.next
+.poet
+.env*
+!.env.example
+*.tsbuildinfo
+test-results
+

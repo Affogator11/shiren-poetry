@@ -1,0 +1,122 @@
+import "server-only";
+import { readFile, mkdir } from "node:fs/promises";
+import path from "node:path";
+import { Pool } from "pg";
+import { PGlite } from "@electric-sql/pglite";
+import { Converter } from "opencc-js";
+import type { Poem } from "./types";
+const simplify = Converter({ from: "tw", to: "cn" });
+export const fold = (v: string) =>
+  simplify(v).normalize("NFKC").toLowerCase().trim();
+export function tokens(s: string) {
+  const a = Array.from(s);
+  return [
+    ...new Set(
+      a.flatMap((c, i) => (i + 1 < a.length ? [c, c + a[i + 1]] : [c])),
+    ),
+  ];
+}
+type DB = { query: (sql: string, args?: any[]) => Promise<{ rows: any[] }> };
+const globalDB = globalThis as typeof globalThis & { poetStore?: Promise<DB> };
+export async function db() {
+  if (!globalDB.poetStore)
+    globalDB.poetStore = start().catch((e) => {
+      delete globalDB.poetStore;
+      throw e;
+    });
+  return globalDB.poetStore;
+}
+async function start() {
+  let client: DB;
+  if (process.env.DATABASE_URL)
+    client = new Pool({ connectionString: process.env.DATABASE_URL, max: 8 });
+  else {
+    const dir = path.resolve(process.env.POET_DATA_DIR || ".poet/database");
+    await mkdir(dir, { recursive: true });
+    client = new PGlite(dir);
+  }
+  for (const sql of [
+    "CREATE TABLE IF NOT EXISTS poems(id text primary key, item jsonb not null, searchable text not null, grams text[] not null, published boolean default true)",
+    "CREATE INDEX IF NOT EXISTS poem_grams ON poems USING gin(grams)",
+    "CREATE TABLE IF NOT EXISTS users(id text primary key, name text unique not null, password text not null, shelf jsonb not null, rev integer default 0)",
+    "CREATE TABLE IF NOT EXISTS sessions(token text primary key, owner text references users(id) on delete cascade, expires timestamptz not null)",
+    "CREATE TABLE IF NOT EXISTS events(kind text, stamp timestamptz default now(), elapsed integer default 0, input integer default 0, output integer default 0)",
+    "CREATE TABLE IF NOT EXISTS limits(key text primary key,n integer not null,expires timestamptz not null)",
+    "CREATE TABLE IF NOT EXISTS submissions(id text primary key,item jsonb not null, stamp timestamptz default now())",
+    "CREATE TABLE IF NOT EXISTS migrations(id text primary key)",
+  ])
+    await client.query(sql);
+  if (
+    !(
+      await client.query(
+        "SELECT id FROM migrations WHERE id='initial-library-v1'",
+      )
+    ).rows.length
+  ) {
+    const items: Poem[] = JSON.parse(
+      await readFile(path.join(process.cwd(), "data/seed.json"), "utf8"),
+    );
+    for (const p of items) await putPoem(client, p, false);
+    await client.query(
+      "INSERT INTO migrations VALUES('initial-library-v1') ON CONFLICT DO NOTHING",
+    );
+  }
+  return client;
+}
+export async function putPoem(
+  client: DB,
+  p: Poem,
+  replace = true,
+  expected?: Poem,
+) {
+  const s = fold(
+    [
+      p.title,
+      p.author,
+      p.era,
+      p.region,
+      p.language,
+      p.genre,
+      p.theme,
+      ...p.versions.map((v) => v.text),
+    ].join("\n"),
+  );
+  const result = await client.query(
+    "INSERT INTO poems(id,item,searchable,grams) VALUES($1,$2::jsonb,$3,$4::text[]) ON CONFLICT(id) " +
+      (replace
+        ? "DO UPDATE SET item=excluded.item,searchable=excluded.searchable,grams=excluded.grams,published=true WHERE poems.item=$5::jsonb RETURNING id"
+        : "DO NOTHING"),
+    [
+      p.id,
+      JSON.stringify(p),
+      s,
+      tokens(s),
+      ...(replace ? [expected ? JSON.stringify(expected) : null] : []),
+    ],
+  );
+  return result.rows.length > 0;
+}
+export async function event(
+  kind: string,
+  start = Date.now(),
+  input = 0,
+  output = 0,
+) {
+  await (
+    await db()
+  ).query("INSERT INTO events(kind,elapsed,input,output) VALUES($1,$2,$3,$4)", [
+    kind,
+    Date.now() - start,
+    input,
+    output,
+  ]);
+}
+export async function take(key: string, max: number, seconds: number) {
+  const r = await (
+    await db()
+  ).query(
+    `INSERT INTO limits VALUES($1,1,now()+$2::int * interval '1 second') ON CONFLICT(key) DO UPDATE SET n=CASE WHEN limits.expires<=now() THEN 1 ELSE limits.n+1 END,expires=CASE WHEN limits.expires<=now() THEN excluded.expires ELSE limits.expires END WHERE limits.expires<=now() OR limits.n<$3 RETURNING n`,
+    [key, seconds, max],
+  );
+  return !!r.rows.length;
+}

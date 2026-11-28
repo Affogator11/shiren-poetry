@@ -798,6 +798,79 @@ summary {
   display: block;
   font-size: 13px;
 }
+.exercise-path {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.exercise-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.exercise-heading h3 {
+  margin-top: 5px;
+  font-size: 20px;
+}
+.exercise-path .hint {
+  margin: 12px 0;
+  line-height: 1.65;
+}
+.exercise-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.references .exercise-categories button {
+  min-height: 44px;
+}
+.references .exercise-categories .on {
+  background: #e4ebde;
+  border-color: #789687;
+}
+.exercise-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+}
+.references .exercise-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 8px;
+  padding: 15px;
+  line-height: 1.65;
+  min-height: 145px;
+}
+.exercise-card strong {
+  font-size: 15px;
+}
+.exercise-card span {
+  font-size: 14px;
+}
+.exercise-card small {
+  color: var(--ink);
+  margin-top: auto;
+}
+.exercise-current {
+  margin-top: 16px;
+  padding: 16px;
+  background: #f3f5ed;
+  border-left: 3px solid #6b8c77;
+}
+.exercise-current strong {
+  display: block;
+  margin-top: 6px;
+}
+.exercise-current p {
+  margin-top: 6px;
+  line-height: 1.7;
+}
 .advice,
 .finding {
   padding: 13px;

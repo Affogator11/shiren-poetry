@@ -47,6 +47,7 @@ export default function Home() {
   }, []);
   const [page, setPage] = useState("发现诗库"),
     [loc, setLoc] = useState<Location | null>(null),
+    [readerReturn, setReaderReturn] = useState(false),
     [draft, setDraft] = useState(""),
     [query, setQuery] = useState(""),
     [menu, setMenu] = useState(false),
@@ -97,6 +98,7 @@ export default function Home() {
     navigate(p);
   }
   function open(l: Location) {
+    setReaderReturn(false);
     setLoc(l);
     setPage("发现诗库");
     setMenu(false);
@@ -238,7 +240,10 @@ export default function Home() {
           <Reader
             key={JSON.stringify(loc)}
             loc={loc}
-            back={() => navigate("发现诗库")}
+            backLabel={readerReturn ? "返回创作室" : "返回诗库"}
+            back={() =>
+              readerReturn ? navigate("私人创作室") : navigate("发现诗库")
+            }
             author={(name) => {
               navigate("发现诗库");
               setQuery(name);
@@ -270,7 +275,10 @@ export default function Home() {
             d={current}
             all={s.drafts}
             status={shelf.status}
-            open={open}
+            open={(location) => {
+              open(location);
+              setReaderReturn(true);
+            }}
             notify={notify}
             update={(fn) =>
               change((s) => ({

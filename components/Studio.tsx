@@ -15,6 +15,7 @@ import { forms, modes } from "../lib/types";
 import type { Draft, Report, Revision } from "../lib/types";
 import { api } from "../lib/use-shelf";
 import { localCoach, localReport } from "../lib/poetics";
+import { writingPrompts } from "../lib/writing-prompts";
 import Prosody from "./Prosody";
 import { date, Dialog } from "./shared";
 import type { Location } from "./Explore";
@@ -44,7 +45,9 @@ export default function Studio({
     [revisionId, setRevisionId] = useState(""),
     [compare, setCompare] = useState(false),
     [left, setLeft] = useState(""),
-    [msg, setMsg] = useState("");
+    [msg, setMsg] = useState(""),
+    [promptCategory, setPromptCategory] = useState("观察画面"),
+    [choosingPrompt, setChoosingPrompt] = useState(!d.exercise);
   const [revisionReview, setRevisionReview] = useState<Report | null>(null),
     [comparisonState, setComparisonState] = useState("");
   const editor = useRef<HTMLTextAreaElement>(null),
@@ -241,6 +244,75 @@ export default function Studio({
                   </button>
                 </blockquote>
               ))}
+              <div className="exercise-path">
+                <div className="exercise-heading">
+                  <div>
+                    <span className="kicker">从阅读到写作</span>
+                    <h3>选择一条创作路径</h3>
+                  </div>
+                  {d.exercise && (
+                    <button
+                      onClick={() => setChoosingPrompt(!choosingPrompt)}
+                      aria-expanded={choosingPrompt}
+                    >
+                      {choosingPrompt ? "收起练习" : "更换练习"}
+                    </button>
+                  )}
+                </div>
+                {d.exercise && (
+                  <div className="exercise-current">
+                    <small>{d.exercise.category} · 当前练习</small>
+                    <strong>{d.exercise.title}</strong>
+                    <p>{d.exercise.prompt}</p>
+                  </div>
+                )}
+                {choosingPrompt && (
+                  <>
+                    <p className="hint">
+                      选择一个方向，从这段摘句出发写自己的诗。练习不会改动正文。
+                    </p>
+                    <div className="exercise-categories" aria-label="练习方向">
+                      {[...new Set(writingPrompts.map((p) => p.category))].map(
+                        (category) => (
+                          <button
+                            key={category}
+                            type="button"
+                            className={promptCategory === category ? "on" : ""}
+                            aria-pressed={promptCategory === category}
+                            onClick={() => setPromptCategory(category)}
+                          >
+                            {category}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                    <div className="exercise-list">
+                      {writingPrompts
+                        .filter((p) => p.category === promptCategory)
+                        .map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            className="exercise-card"
+                            onClick={() => {
+                              set({ exercise: { ...p } });
+                              setChoosingPrompt(false);
+                              notify("已选择练习，随时可以更换");
+                            }}
+                          >
+                            <strong>{p.title}</strong>
+                            <span>{p.prompt}</span>
+                            <small>
+                              {d.exercise?.id === p.id
+                                ? "已选择"
+                                : "选择这个练习 →"}
+                            </small>
+                          </button>
+                        ))}
+                    </div>
+                  </>
+                )}
+              </div>
             </section>
           )}
         </div>

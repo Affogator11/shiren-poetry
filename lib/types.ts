@@ -71,6 +71,7 @@ export type Draft = {
   updated: string;
   deleted: boolean;
   refs: Clip[];
+  exercise?: { id: string; category: string; title: string; prompt: string };
   revisions: Revision[];
   goal: string;
   keep: string;

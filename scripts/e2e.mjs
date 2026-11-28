@@ -72,6 +72,9 @@ try {
     .last()
     .click();
   await pg.getByRole("button", { name: "带入创作室" }).click();
+  await pg.getByRole("button", { name: "借用手法", exact: true }).click();
+  await pg.getByRole("button", { name: /并置两幅画/ }).click();
+  await pg.getByText("并置两幅画", { exact: true }).waitFor();
   await pg.getByRole("textbox", { name: "作品标题" }).fill("渡口");
   const editor = pg.getByRole("textbox", { name: "诗歌正文" });
   await editor.fill("渡船靠岸\n我把伞收好");
@@ -92,6 +95,7 @@ try {
   await pg.getByRole("button", { name: "导航菜单" }).click();
   await pg.getByRole("button", { name: "私人创作室", exact: true }).click();
   assert.equal(await editor.inputValue(), "渡船靠岸\n岸上的人收起伞");
+  await pg.getByText("并置两幅画", { exact: true }).waitFor();
   await mobile.setOffline(false);
   await pg.getByRole("button", { name: "导航菜单" }).click();
   await pg.getByRole("button", { name: /访客书房/ }).click();
@@ -121,6 +125,18 @@ try {
     "true",
   );
   await p.getByRole("button", { name: "个人文集", exact: true }).click();
+  await p.getByRole("button", { name: /渡口/ }).first().click();
+  await p.getByText("并置两幅画", { exact: true }).waitFor();
+  await p.getByRole("button", { name: "王维《山居秋暝》" }).click();
+  assert.equal(
+    await p
+      .getByRole("button", { name: "清泉石上流。", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await p.getByRole("button", { name: "返回创作室" }).click();
+  await p.getByText("并置两幅画", { exact: true }).waitFor();
+  await p.getByRole("button", { name: "个人文集", exact: true }).click();
   await p.getByRole("button", { name: "移入回收站" }).click();
   await p.getByRole("button", { name: "回收站", exact: true }).click();
   await p.getByRole("button", { name: "恢复作品" }).click();
@@ -138,9 +154,17 @@ try {
   await p.getByRole("textbox", { name: "搜索诗词" }).fill("你的好处，在温柔里");
   await p.getByRole("button", { name: /Sonnet 18.*莎士比亚/ }).click();
   const translatedEdition = await p.getByLabel("阅读版本").inputValue();
-  await p.getByRole("button", { name: "怎么拿夏天来比你？", exact: true }).click();
-  await p.locator(".panel").getByRole("button", { name: "收藏摘句", exact: true }).click();
-  await p.locator("nav").getByRole("button", { name: "收藏摘句", exact: true }).click();
+  await p
+    .getByRole("button", { name: "怎么拿夏天来比你？", exact: true })
+    .click();
+  await p
+    .locator(".panel")
+    .getByRole("button", { name: "收藏摘句", exact: true })
+    .click();
+  await p
+    .locator("nav")
+    .getByRole("button", { name: "收藏摘句", exact: true })
+    .click();
   await p.getByRole("button", { name: /Sonnet 18.*莎士比亚/ }).click();
   assert.equal(await p.getByLabel("阅读版本").inputValue(), translatedEdition);
   assert.equal(await p.locator(".verse[aria-pressed=true]").count(), 2);

@@ -19,6 +19,7 @@ export default function Reader({
   write,
   visit,
   author,
+  backLabel = "返回诗库",
 }: {
   loc: Location;
   back: () => void;
@@ -26,6 +27,7 @@ export default function Reader({
   write: (c: Clip) => void;
   visit: (id: string) => void;
   author: (name: string) => void;
+  backLabel?: string;
 }) {
   const [poem, setPoem] = useState<Poem>(),
     [editionId, setEditionId] = useState(loc.edition || ""),
@@ -99,7 +101,7 @@ export default function Reader({
     <>
       <button className="back" onClick={back}>
         <ArrowLeft size={16} />
-        返回诗库
+        {backLabel}
       </button>
       {poem && v ? (
         <>

@@ -22,6 +22,9 @@ export async function db() {
   if (!globalDB.poetStore)
     globalDB.poetStore = start().catch((e) => {
       delete globalDB.poetStore;
+      const code = typeof e?.code === "string" && /^[A-Z0-9_]{1,40}$/.test(e.code)
+        ? e.code : "UNKNOWN";
+      console.error(`Database initialization failed (code: ${code})`);
       throw e;
     });
   return globalDB.poetStore;

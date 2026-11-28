@@ -135,6 +135,16 @@ try {
   });
   assert.equal(unauth.status, 401);
   await p.getByRole("button", { name: "发现诗库", exact: true }).click();
+  await p.getByRole("textbox", { name: "搜索诗词" }).fill("你的好处，在温柔里");
+  await p.getByRole("button", { name: /Sonnet 18.*莎士比亚/ }).click();
+  const translatedEdition = await p.getByLabel("阅读版本").inputValue();
+  await p.getByRole("button", { name: "怎么拿夏天来比你？", exact: true }).click();
+  await p.locator(".panel").getByRole("button", { name: "收藏摘句", exact: true }).click();
+  await p.locator("nav").getByRole("button", { name: "收藏摘句", exact: true }).click();
+  await p.getByRole("button", { name: /Sonnet 18.*莎士比亚/ }).click();
+  assert.equal(await p.getByLabel("阅读版本").inputValue(), translatedEdition);
+  assert.equal(await p.locator(".verse[aria-pressed=true]").count(), 2);
+  await p.getByRole("button", { name: "发现诗库", exact: true }).click();
   await p.getByRole("button", { name: "阅读全诗" }).waitFor();
   await p.locator(".poem-card").first().waitFor();
   await mkdir("test-results", { recursive: true });

@@ -11,8 +11,14 @@ import { mergeShelf } from "../lib/merge.ts";
 import { emptyShelf } from "../lib/types.ts";
 import type { Draft, Poem } from "../lib/types.ts";
 test("每个诗本可独立定位并具有使用依据", () => {
-  const p: Poem[] = JSON.parse(readFileSync("data/seed.json", "utf8"));
-  assert.ok(p.length >= 100);
+  const p: Poem[] = ["seed", "anthologies-v2"].flatMap(file =>
+    JSON.parse(readFileSync("data/" + file + ".json", "utf8")),
+  );
+  assert.equal(new Set(p.map(w => w.id)).size, p.length);
+  const sonnets = p.filter(w => w.author === "威廉·莎士比亚");
+  assert.deepEqual(new Set(sonnets.map(w => w.title)),
+    new Set(Array.from({length:154}, (_, i) => "Sonnet " + (i+1))));
+  assert.equal(p.filter(w => w.genre === "诗经").length, 305);
   const ids = p.flatMap((w) => w.versions.map((v) => v.id));
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(

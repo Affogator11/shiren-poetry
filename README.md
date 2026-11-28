@@ -17,7 +17,7 @@ npm start
 ## 数据与账号
 
 - 默认使用嵌入式 PostgreSQL（PGlite），存储在 .poet/database，单目录限一个应用进程。部署多进程时给 DATABASE_URL 配置独立 PostgreSQL 实例。启动后自动建表、索引并导入 data/seed.json。
-- 初始馆藏 162 部、167 个可定位版本。两部海外作品各含两个署名译本。来源与使用依据记录在版本对象内。数字整理本许可位于 data/。实际对外发布前按发布地核对内容权利。
+- 内置馆藏 1,512 部、1,517 个可定位版本。第二批收入《诗经》305 篇、《楚辞》65 篇、宋词 269 阕、元散曲 564 篇和莎士比亚十四行诗 147 首。两批合计收齐 154 首莎士比亚十四行诗。来源与使用依据逐版本记录；数字整理本许可位于 data/。启动时增量导入，已有版本及私人摘句继续使用原标识。
 - 管理员在服务器设置 POET_ADMIN_TOKEN，通过 /admin 导入 JSON 数组、审核、纠错和下架。格式见 data/seed.json。作品 id 去重；修改已发布正文时使用新版本 id。书目条目以空 text 和合法来源 URL 表示。
 - 账号采用随机盐 scrypt 密码摘要及 HttpOnly 会话 Cookie。生产域名使用 HTTPS。浏览器离线副本留在本设备，退出账号前先同步，退出后清除本机账号文集。
 - 默认备份：先停止使用目标目录的应用进程，运行 `node scripts/backup.mjs save archive.gz`。运行 `node scripts/backup.mjs restore archive.gz NEW_DIRECTORY` 恢复到新目录，再设置 POET_DATA_DIR 为该目录。外部 PostgreSQL 模式使用 pg_dump / pg_restore，恢复时将 DATABASE_URL 指向新建的空数据库。备份含私人稿件与账号资料，应放在受控位置。

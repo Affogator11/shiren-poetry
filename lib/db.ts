@@ -46,30 +46,33 @@ async function start() {
     "CREATE TABLE IF NOT EXISTS migrations(id text primary key)",
   ])
     await client.query(sql);
-  if (
-    !(
-      await client.query(
-        "SELECT id FROM migrations WHERE id='initial-library-v1'",
-      )
-    ).rows.length
-  ) {
+  for (const [migration, file] of [
+    ["initial-library-v1", "seed.json"],
+    ["anthologies-v2", "anthologies-v2.json"],
+  ]) {
+    if ((await client.query("SELECT id FROM migrations WHERE id=$1", [migration])).rows.length)
+      continue;
     const items: Poem[] = JSON.parse(
-      await readFile(path.join(process.cwd(), "data/seed.json"), "utf8"),
+      await readFile(path.join(process.cwd(), "data", file), "utf8"),
     );
-    for (const p of items) await putPoem(client, p, false);
+    for (let offset = 0; offset < items.length; offset += 64) {
+      const rows = items.slice(offset, offset + 64).map(item => {
+        const searchable = searchText(item);
+        return {id: item.id, item, searchable, grams: tokens(searchable)};
+      });
+      await client.query(
+        "INSERT INTO poems(id,item,searchable,grams) SELECT id,item,searchable,grams FROM jsonb_to_recordset($1::jsonb) AS r(id text,item jsonb,searchable text,grams text[]) ON CONFLICT(id) DO NOTHING",
+        [JSON.stringify(rows)],
+      );
+    }
     await client.query(
-      "INSERT INTO migrations VALUES('initial-library-v1') ON CONFLICT DO NOTHING",
+      "INSERT INTO migrations VALUES($1) ON CONFLICT DO NOTHING", [migration],
     );
   }
   return client;
 }
-export async function putPoem(
-  client: DB,
-  p: Poem,
-  replace = true,
-  expected?: Poem,
-) {
-  const s = fold(
+function searchText(p: Poem) {
+  return fold(
     [
       p.title,
       p.author,
@@ -78,9 +81,17 @@ export async function putPoem(
       p.language,
       p.genre,
       p.theme,
-      ...p.versions.map((v) => v.text),
+      ...p.versions.flatMap((v) => [v.text, v.source]),
     ].join("\n"),
   );
+}
+export async function putPoem(
+  client: DB,
+  p: Poem,
+  replace = true,
+  expected?: Poem,
+) {
+  const s = searchText(p);
   const result = await client.query(
     "INSERT INTO poems(id,item,searchable,grams) VALUES($1,$2::jsonb,$3,$4::text[]) ON CONFLICT(id) " +
       (replace

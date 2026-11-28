@@ -37,7 +37,6 @@ async function start() {
   }
   for (const sql of [
     "CREATE TABLE IF NOT EXISTS poems(id text primary key, item jsonb not null, searchable text not null, grams text[] not null, published boolean default true)",
-    "CREATE INDEX IF NOT EXISTS poem_grams ON poems USING gin(grams)",
     "CREATE TABLE IF NOT EXISTS users(id text primary key, name text unique not null, password text not null, shelf jsonb not null, rev integer default 0)",
     "CREATE TABLE IF NOT EXISTS sessions(token text primary key, owner text references users(id) on delete cascade, expires timestamptz not null)",
     "CREATE TABLE IF NOT EXISTS events(kind text, stamp timestamptz default now(), elapsed integer default 0, input integer default 0, output integer default 0)",
@@ -46,6 +45,8 @@ async function start() {
     "CREATE TABLE IF NOT EXISTS migrations(id text primary key)",
   ])
     await client.query(sql);
+  if (process.env.DATABASE_URL)
+    await client.query("CREATE INDEX IF NOT EXISTS poem_grams ON poems USING gin(grams)");
   for (const [migration, file] of [
     ["initial-library-v1", "seed.json"],
     ["anthologies-v2", "anthologies-v2.json"],
@@ -55,8 +56,8 @@ async function start() {
     const items: Poem[] = JSON.parse(
       await readFile(path.join(process.cwd(), "data", file), "utf8"),
     );
-    for (let offset = 0; offset < items.length; offset += 64) {
-      const rows = items.slice(offset, offset + 64).map(item => {
+    for (let offset = 0; offset < items.length; offset += 4) {
+      const rows = items.slice(offset, offset + 4).map(item => {
         const searchable = searchText(item);
         return {id: item.id, item, searchable, grams: tokens(searchable)};
       });
